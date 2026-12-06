@@ -479,9 +479,9 @@ bool IsChosen(const Skin& s) {
 
 bool AnyChosen() { return ChosenId() || !OwnChosen().empty(); }
 
-void LetUnusedGo() {
-    skin::LetUnusedGo(OwnChosen());
-    Previewed(-1);
+void LetUnusedGo(const Skin* shown) {
+    skin::LetUnusedGo(OwnChosen(), shown ? shown->file : std::string());
+    if (!shown) Previewed(-1);  // the window closed
 }
 
 void Previewed(int model) {

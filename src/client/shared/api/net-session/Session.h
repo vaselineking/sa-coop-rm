@@ -25,9 +25,13 @@ public:
     enum class State { Offline, Connecting, Online, Failed };
     using Handler = void (*)(uint8_t from, Reader& r);
 
+    // hostToken: what the server we started gave its host (Flow), empty when joining another's
     void Connect(const std::string& host, uint16_t port, const std::string& nick, const std::string& password,
-                 bool wantsHost);
+                 const std::string& hostToken);
     void Disconnect(const std::string& reason = "");
+    // The game closes: the connection ends as a leave (what is queued goes first), with no word to the modules, whose
+    // world goes with the game.
+    void Close();
     void Update();  // once per frame, game thread
 
     State GetState() const { return m_state; }
@@ -41,6 +45,8 @@ public:
     bool PartnerTeleport() const { return m_partnerTeleport; }  // the host let its partners use /tp and /tphere
     bool SharedLife() const { return Online() && m_sharedLife; }  // a partner's death fails the host's story mission
     bool PartnerCheats() const { return m_partnerCheats; }  // the host let its partners use cheat codes
+    // the host plays on a phone (its server says so): its world comes as no PC save (entities/session Flow, host-vars)
+    bool PhoneHost() const { return Online() && m_phoneHost; }
     // the dead don't get up in the host's story mission: they watch the others till it ends, the host's death fails it
     bool NoMissionRespawn() const { return Online() && m_noMissionRespawn; }
     // the skins' own voices (coop\voices) are off: the host's choice online, our own checkbox's in single player
@@ -81,14 +87,15 @@ private:
     NetClient m_net;
     State m_state = State::Offline;
     std::string m_failReason;
-    std::string m_nick, m_password;
-    bool m_wantsHost = false;
+    std::string m_nick, m_password, m_hostToken;
+    uint32_t m_connection = 0;  // counts Disconnect(): Update tells its own connection's end from a later one's
     uint8_t m_myId = 255, m_hostId = 255;
     std::string m_serverName;
     bool m_friendlyFire = false;
     bool m_partnerTeleport = true;
     bool m_sharedLife = false;
     bool m_partnerCheats = true;
+    bool m_phoneHost = false;
     bool m_noMissionRespawn = false;
     bool m_noVoiceover = false;
     std::string m_inviteCode;
